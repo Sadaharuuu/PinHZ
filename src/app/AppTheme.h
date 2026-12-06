@@ -9,8 +9,10 @@ class QComboBox;
 class AppTheme {
 public:
     static QStringList names();
+    static QString id(int index);
+    static int indexForId(const QString &id);
     static int defaultIndex() {
-        return 2;
+        return 0;
     }
     static bool apply(int index);
     static int current();

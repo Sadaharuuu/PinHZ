@@ -109,3 +109,7 @@ DISTFILES += \
     third_party/xxhash/README.md
 
 DISTFILES += LICENSE
+
+SOURCES += src/app/AppTextEncoding.cpp src/forms/FormTextEncoding.cpp
+HEADERS += src/app/AppTextEncoding.h src/forms/FormTextEncoding.h
+FORMS += src/forms/FormTextEncoding.ui

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui version="4.0"><class>FormTextEncoding</class><widget class="QWidget" name="FormTextEncoding">
+<property name="windowTitle"><string>批量文件编码转换</string></property>
+<property name="geometry"><rect><x>0</x><y>0</y><width>720</width><height>520</height></rect></property>
+<layout class="QVBoxLayout" name="layout_main">
+<item><widget class="QGroupBox" name="group_options"><property name="title"><string>文件与编码</string></property><layout class="QGridLayout" name="layout_options">
+<item row="0" column="0"><widget class="QPushButton" name="button_files"><property name="text"><string>选择文件（多选）</string></property></widget></item>
+<item row="0" column="1"><widget class="QPushButton" name="button_folder"><property name="text"><string>选择文件夹</string></property></widget></item>
+<item row="1" column="0" colspan="2"><widget class="QLineEdit" name="edit_folder"><property name="readOnly"><bool>true</bool></property></widget></item>
+<item row="2" column="0"><widget class="QLabel" name="label_filter"><property name="text"><string>文件夹筛选（例如 *.txt;*.csv）</string></property></widget></item>
+<item row="2" column="1"><widget class="QLineEdit" name="edit_filter"><property name="text"><string>*</string></property></widget></item>
+<item row="3" column="0"><widget class="QLabel" name="label_source"><property name="text"><string>源编码</string></property></widget></item>
+<item row="3" column="1"><widget class="QComboBox" name="combo_source"></widget></item>
+<item row="4" column="0"><widget class="QLabel" name="label_target"><property name="text"><string>目标编码</string></property></widget></item>
+<item row="4" column="1"><widget class="QComboBox" name="combo_target"></widget></item>
+<item row="5" column="0"><widget class="QCheckBox" name="check_recursive"><property name="text"><string>包含子文件夹</string></property><property name="checked"><bool>true</bool></property></widget></item>
+<item row="5" column="1"><widget class="QCheckBox" name="check_backup"><property name="text"><string>保留原文件 .bak 备份</string></property><property name="checked"><bool>true</bool></property></widget></item>
+</layout></widget></item>
+<item><widget class="QLabel" name="label_hint"><property name="text"><string>转换后覆盖原文件；无 BOM 的非 UTF-8 文件需指定源编码。</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+<item><layout class="QHBoxLayout" name="layout_actions"><item><widget class="QPushButton" name="button_start"><property name="text"><string>开始转换</string></property></widget></item><item><widget class="QPushButton" name="button_cancel"><property name="text"><string>停止</string></property><property name="enabled"><bool>false</bool></property></widget></item></layout></item>
+<item><widget class="QPlainTextEdit" name="plain_results"><property name="readOnly"><bool>true</bool></property><property name="maximumBlockCount"><number>10000</number></property></widget></item>
+<item><widget class="QLabel" name="label_status"><property name="text"><string>请选择文件或文件夹</string></property></widget></item>
+</layout></widget><resources/><connections/></ui>

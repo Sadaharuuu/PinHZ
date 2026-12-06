@@ -1,0 +1,108 @@
+/* PinHZ overrides. Apply after common.qss. */
+QWidget#Widget {
+    background: @background@;
+}
+
+QWidget#themeBar {
+    background: @surface@;
+    border-bottom: 1px solid @border@;
+}
+
+QLabel#label_brand {
+    color: @accent@;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+QLabel#label_version {
+    background: @badge@;
+    color: @badgeText@;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QLabel#label_theme, QLabel#label_fileSize {
+    color: @muted@;
+}
+
+QWidget#baseSet {
+    background: @panel@;
+    border: 1px solid @border@;
+    border-radius: 8px;
+}
+
+QLabel#label_formulaPreview {
+    color: @focus@;
+}
+
+QLabel#label_validation {
+    color: @error@;
+}
+
+QPushButton#button_serialSwitch:enabled,
+QPushButton#button_netSwitch:enabled,
+QPushButton#button_PinHZSend:enabled,
+QPushButton#button_calculateCheck:enabled,
+QPushButton#button_PinHZ:enabled,
+QPushButton#button_send:enabled {
+    background: @accent@;
+    color: @accentText@;
+    border-color: @accent@;
+    font-weight: 600;
+}
+
+QPushButton#button_serialSwitch:enabled:hover,
+QPushButton#button_netSwitch:enabled:hover,
+QPushButton#button_PinHZSend:enabled:hover,
+QPushButton#button_calculateCheck:enabled:hover,
+QPushButton#button_PinHZ:enabled:hover,
+QPushButton#button_send:enabled:hover {
+    background: @accentHover@;
+}
+
+QPushButton#button_dataLog,
+QPushButton#button_clearLog {
+    font-size: 12px;
+    font-weight: 400;
+    text-decoration: none;
+}
+
+QPushButton#button_send:disabled {
+    background: @panel@;
+    color: @muted@;
+    border-color: @border@;
+}
+
+QPushButton#button_send {
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+QPushButton#button_PinHZSave:enabled,
+QPushButton#button_PinHZLoad:enabled {
+    background: @secondarySurface@;
+    color: @secondaryText@;
+    border-color: @secondaryBorder@;
+}
+
+QPlainTextEdit,
+QTextBrowser#txtBs_recvData,
+QTextBrowser#txtBs_log {
+    font-family: "Consolas", "Microsoft YaHei UI";
+    font-size: 13px;
+}
+
+QPushButton#button_start:enabled {
+    background: @accent@;
+    color: @accentText@;
+    font-weight: 600;
+}
+
+QLabel#label_elapsed {
+    font-family: "Consolas";
+    font-size: 36px;
+    font-weight: 600;
+    color: @accent@;
+}

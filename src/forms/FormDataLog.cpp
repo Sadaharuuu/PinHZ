@@ -1,5 +1,6 @@
 #include "FormDataLog.h"
 #include "AppTheme.h"
+#include "AppCalcCheck.h"
 #include "ui_FormDataLog.h"
 #include <QDateTime>
 #include <QScrollBar>
@@ -21,9 +22,7 @@ QString payloadText(const QByteArray &data, bool ascii) {
     QString result;
     result.reserve(data.size());
     for (unsigned char byte : data) {
-        if ((byte < 32 && byte != '\r' && byte != '\n' && byte != '\t') || byte == 127)
-            result += "\\x" + QString::number(byte, 16).rightJustified(2, '0').toUpper();
-        else
+        if (byte >= 32 && byte != 127 || byte == '\r' || byte == '\n' || byte == '\t')
             result += QChar(byte);
     }
     return result;
@@ -50,6 +49,7 @@ FormDataLog::FormDataLog(QWidget *parent, uint8_t modeCtrl)
     });
     connect(ui->edit_logSearch, &QLineEdit::returnPressed, this,
             &FormDataLog::on_button_findNext_clicked);
+    connect(ui->check_sendEcho, &QCheckBox::toggled, this, &FormDataLog::updateSendMode);
     setModeCtrl(modeCtrl);
     on_updateDataCnt();
     updateLogStatus();
@@ -73,8 +73,16 @@ void FormDataLog::setModeCtrl(uint8_t modeCtrl) {
     ui->radio_hex->setChecked(!(modeCtrl & 0x01));
     m_recvMode = modeCtrl & 0x01 ? 1 : 2;
     ui->check_isLog->setChecked(modeCtrl & 0x10);
-    m_savedSendMode = modeCtrl & 0x04 ? 1 : modeCtrl & 0x08 ? 2 : 0;
+    ui->radio_ASCII_send->setChecked(modeCtrl & 0x04);
+    ui->radio_hex_send->setChecked(!(modeCtrl & 0x04));
+    ui->check_sendEcho->setChecked((modeCtrl & 0x0c) && !(modeCtrl & 0x20));
     on_check_isLog_toggled(modeCtrl & 0x10);
+}
+
+uint8_t FormDataLog::modeCtrl() const {
+    // Keep the original format bits. Bit 5 remembers a disabled send echo independently.
+    return m_recvMode | (ui->radio_ASCII_send->isChecked() ? 0x04 : 0x08) |
+           (m_isLog ? 0x10 : 0) | (ui->check_sendEcho->isChecked() ? 0 : 0x20);
 }
 
 void FormDataLog::on_dataShow(QByteArray data, int32_t len, bool isSend, QString dataInfo) {
@@ -194,7 +202,26 @@ void FormDataLog::on_button_clearLog_clicked() {
 }
 void FormDataLog::on_button_send_clicked() {
     if (m_selectedSendFile.isEmpty()) {
-        emit dataLog_send(ui->plain_sendData->toPlainText());
+        const QString input = ui->plain_sendData->toPlainText();
+        QString error;
+        QByteArray data;
+        if (ui->radio_ASCII_send->isChecked()) {
+            if (input.isEmpty())
+                error = tr("请输入待发送的 ASCII 文本。");
+            for (QChar ch : input) {
+                if (ch.unicode() > 0x7f) {
+                    error = tr("ASCII 仅支持 00–7F 范围内的字符。");
+                    break;
+                }
+            }
+            if (error.isEmpty())
+                data = input.toLatin1();
+        } else {
+            AppCalcCheck::parseHex(input, data, error);
+        }
+        ui->label_sendFileStatus->setText(error);
+        if (error.isEmpty())
+            emit dataLog_send(data);
         return;
     }
     QString error;
@@ -353,26 +380,28 @@ void FormDataLog::on_button_cancelFile_clicked() {
     stopFileSend(tr("已取消；已提交的字节无法撤回。"));
 }
 void FormDataLog::on_check_syncPinHZ_toggled(bool checked) {
-    if (checked)
+    if (checked) {
+        ui->radio_hex_send->setChecked(true);
         emit syncPinHZRequested();
+    }
 }
 void FormDataLog::on_button_clearCnt_clicked() {
     m_recvPkg = m_recvByte = m_sendPkg = m_sendByte = 0;
     on_updateDataCnt();
 }
 void FormDataLog::on_check_isLog_toggled(bool checked) {
-    if (!checked && m_isLog)
-        m_savedSendMode = m_sendMode;
-    const int mode = checked ? m_savedSendMode : 0;
-    ui->radio_dontShow_send->setChecked(mode == 0);
-    ui->radio_ASCII_send->setChecked(mode == 1);
-    ui->radio_hex_send->setChecked(mode == 2);
-    ui->radio_dontShow_send->setEnabled(checked);
-    ui->radio_ASCII_send->setEnabled(checked);
-    ui->radio_hex_send->setEnabled(checked);
-    m_sendMode = mode;
     m_isLogModeChanged = true;
     m_isLog = checked;
+    ui->check_sendEcho->setEnabled(checked);
+    updateSendMode();
+}
+
+void FormDataLog::updateSendMode() {
+    const bool ascii = ui->radio_ASCII_send->isChecked();
+    m_sendMode = m_isLog && ui->check_sendEcho->isChecked() ? (ascii ? 1 : 2) : 0;
+    ui->plain_sendData->setPlaceholderText(ascii ? tr("输入 ASCII 文本，例如 AT")
+                                                 : tr("输入 HEX 字节，例如 AA 55 01 02"));
+    updateFileSummary();
 }
 void FormDataLog::on_radio_ASCII_toggled(bool checked) {
     if (checked)
@@ -382,21 +411,16 @@ void FormDataLog::on_radio_hex_toggled(bool checked) {
     if (checked)
         m_recvMode = 2;
 }
-void FormDataLog::on_radio_dontShow_send_toggled(bool checked) {
-    if (checked)
-        m_sendMode = 0;
-}
 void FormDataLog::on_radio_ASCII_send_toggled(bool checked) {
     if (checked) {
-        m_sendMode = 1;
-        updateFileSummary();
+        ui->check_syncPinHZ->setChecked(false);
+        m_resumeSync = false;
+        updateSendMode();
     }
 }
 void FormDataLog::on_radio_hex_send_toggled(bool checked) {
-    if (checked) {
-        m_sendMode = 2;
-        updateFileSummary();
-    }
+    if (checked)
+        updateSendMode();
 }
 
 void FormDataLog::stopRecording() {

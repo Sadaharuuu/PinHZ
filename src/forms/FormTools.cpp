@@ -5,12 +5,14 @@
 #include "FormTimeConvert.h"
 #include "FormStopwatch.h"
 #include "FormHexSplit.h"
+#include "FormTextEncoding.h"
 #include "ui_FormTools.h"
 FormTools::FormTools(QWidget *parent) : QWidget(parent), ui(new Ui::FormTools) {
     ui->setupUi(this);
     const QList<QPushButton *> buttons = {ui->button_checkTools, ui->button_convert,
                                           ui->button_navigation, ui->button_time,
-                                          ui->button_stopwatch,  ui->button_split};
+                                          ui->button_stopwatch, ui->button_split,
+                                          ui->button_encoding};
     for (int i = 0; i < buttons.size(); ++i)
         connect(buttons[i], &QPushButton::clicked, this, [this, i] { openTool(i); });
 }
@@ -42,6 +44,9 @@ void FormTools::openTool(int index) {
             break;
         case 5:
             window = new FormHexSplit(this);
+            break;
+        case 6:
+            window = new FormTextEncoding(this);
             break;
         default:
             return;

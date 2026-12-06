@@ -4,7 +4,7 @@
 
 #define CONF_PATH "./conf.ini"
 
-#define SOFT_VERSION "V3.00"
+#define SOFT_VERSION "V3.01"
 
 QString g_strLogColor[] = {
     FONT_COLOR_BLUE,  /* LOG_LEVEL_DBG */
@@ -20,9 +20,11 @@ Widget::Widget(QWidget *parent) : QWidget(parent), ui(new Ui::Widget) {
     connect(ui->tools, &FormTools::showLog, this, &Widget::on_showLog);
     ui->tabWidget->setTabPosition(QTabWidget::North);
     ui->tabWidget->setDocumentMode(true);
+    ui->combo_theme->addItems(AppTheme::names());
     AppTheme::prepareComboBox(ui->combo_theme);
 
     this->setWindowTitle("PinHZ_" SOFT_VERSION);
+    ui->label_version->setText(SOFT_VERSION);
     ui->label_softVersion->setText("Version: " SOFT_VERSION);
     QString compileDate = __DATE__;
     ui->label_compileDate->setText("Compile: " + compileDate + "_" __TIME__);
@@ -137,10 +139,11 @@ Widget::Widget(QWidget *parent) : QWidget(parent), ui(new Ui::Widget) {
     loadConf();
 
     QSettings appearance(CONF_PATH, QSettings::IniFormat);
-    bool validTheme = false;
-    int theme = appearance.value("Main/Theme", AppTheme::defaultIndex()).toInt(&validTheme);
-    if (!validTheme || theme < 0 || theme >= AppTheme::names().size())
-        theme = AppTheme::defaultIndex();
+    const QString savedTheme = appearance.value("Main/Theme").toString();
+    bool numericTheme = false;
+    const int oldIndex = savedTheme.toInt(&numericTheme);
+    const QStringList oldIds{"blueprint", "warm", "tricolor", "gundam", "eva", "universal"};
+    const int theme = AppTheme::indexForId(numericTheme ? oldIds.value(oldIndex) : savedTheme);
     ui->combo_theme->setCurrentIndex(theme);
     AppTheme::apply(theme);
     connect(ui->combo_theme, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
@@ -187,7 +190,7 @@ void Widget::saveConf() {
     QSettings settings(CONF_PATH, QSettings::IniFormat);
 
     settings.setValue("Main/TabIndex", ui->tabWidget->currentIndex());
-    settings.setValue("Main/Theme", ui->combo_theme->currentIndex());
+    settings.setValue("Main/Theme", AppTheme::id(ui->combo_theme->currentIndex()));
 
     settings.setValue("Serial/COM", ui->combo_serialPort->currentText());
     settings.setValue("Serial/Baud", ui->combo_serialBaud->currentIndex());
@@ -214,16 +217,10 @@ void Widget::saveConf() {
 
     settings.setValue("PortMode", ui->combo_portMode->currentIndex());
 
-    m_dataLogMode[0] = 0;
-    m_dataLogMode[0] |= m_dataLogDlgSerial->m_recvMode;
-    m_dataLogMode[0] |= m_dataLogDlgSerial->m_sendMode << 2;
-    m_dataLogMode[0] |= m_dataLogDlgSerial->m_isLog << 4;
+    m_dataLogMode[0] = m_dataLogDlgSerial->modeCtrl();
     settings.setValue("DataLog/ModeCtrl_Serial", m_dataLogMode[0]);
 
-    m_dataLogMode[1] = 0;
-    m_dataLogMode[1] |= m_dataLogDlgNet->m_recvMode;
-    m_dataLogMode[1] |= m_dataLogDlgNet->m_sendMode << 2;
-    m_dataLogMode[1] |= m_dataLogDlgNet->m_isLog << 4;
+    m_dataLogMode[1] = m_dataLogDlgNet->modeCtrl();
     settings.setValue("DataLog/ModeCtrl_Net", m_dataLogMode[1]);
 }
 
@@ -613,24 +610,12 @@ void Widget::on_dataLogSyncRequested() {
     dataLog->dataSendSync(dataStr);
 }
 
-void Widget::on_dataLog_send(QString dataStr) {
+void Widget::on_dataLog_send(QByteArray data) {
     FormDataLog *dataLog = qobject_cast<FormDataLog *>(sender());
     if (!dataLog)
         return;
 
-    QString str = dataStr.simplified();
-    if (str.isEmpty()) {
-        emit showLog(LogLevel::WAR, "发送内容为空!");
-        return;
-    }
-
-    QByteArray data;
-    int32_t len = m_PinHzDlg->PinHZ_parse(str, data);
-    if (len <= 0) {
-        emit showLog(LogLevel::WAR, "发送内容解析为空!");
-        return;
-    }
-
+    const int len = data.size();
     if (dataLog == m_dataLogDlgSerial)
         serialSend(data, len);
     else if (dataLog == m_dataLogDlgNet)

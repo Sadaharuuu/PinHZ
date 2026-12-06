@@ -32,6 +32,7 @@ public:
     QString m_savePath = "";
     QFile m_saveFile;
 
+    uint8_t modeCtrl() const;
     void setModeCtrl(uint8_t modeCtrl);
     bool exportLog(const QString &path, QString &error) const;
     bool selectSendFile(const QString &path, QString &error);
@@ -39,7 +40,7 @@ public:
     void fileChunkResult(qint64 accepted, const QString &error);
 signals:
     void showLog(LogLevel level, QString string);
-    void dataLog_send(QString dataStr);
+    void dataLog_send(QByteArray data);
     void fileChunkRequested(QByteArray bytes);
     void syncPinHZRequested();
 public slots:
@@ -53,7 +54,7 @@ private slots:
     void on_button_cancelFile_clicked();
     void on_check_isLog_toggled(bool checked);
     void on_check_syncPinHZ_toggled(bool checked);
-    void on_radio_dontShow_send_toggled(bool checked);
+    void updateSendMode();
     void on_radio_ASCII_toggled(bool checked);
     void on_radio_hex_toggled(bool checked);
     void on_radio_ASCII_send_toggled(bool checked);
@@ -79,7 +80,7 @@ private:
     void updateFileSummary();
     void stopFileSend(const QString &status);
     Ui::FormDataLog *ui;
-    int m_savedSendMode = 0;
+
     quint64 m_pausedPackets = 0;
     bool m_displayTrimmed = false;
     void findText(bool backwards);

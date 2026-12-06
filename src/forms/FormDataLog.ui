@@ -153,7 +153,7 @@
           <item>
            <widget class="QGroupBox" name="group_send">
             <property name="title">
-             <string>发送显示</string>
+             <string>发送格式</string>
             </property>
             <layout class="QVBoxLayout" name="verticalLayout_4">
              <property name="spacing">
@@ -177,9 +177,9 @@
                 <number>8</number>
                </property>
                <item>
-                <widget class="QRadioButton" name="radio_dontShow_send">
+                <widget class="QCheckBox" name="check_sendEcho">
                  <property name="text">
-                  <string>发送不显示</string>
+                  <string>显示已发送数据</string>
                  </property>
                  <property name="checked">
                   <bool>false</bool>

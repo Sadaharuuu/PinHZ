@@ -69,7 +69,7 @@ private slots:
     void on_showLog(LogLevel level, QString string);
 
     void on_PinHZ_send(QByteArray &data, int32_t len);
-    void on_dataLog_send(QString dataStr);
+    void on_dataLog_send(QByteArray data);
     void on_PinHZ_frameChanged(QString dataStr);
     void on_dataLogSyncRequested();
     void on_serialRecv();

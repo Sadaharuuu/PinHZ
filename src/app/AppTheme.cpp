@@ -24,12 +24,16 @@ public:
         return size;
     }
 };
-const QStringList ids{"blueprint", "warm", "tricolor"};
+const QList<QPair<QString, QString>> themes{
+    {"sadaharu", QStringLiteral("Sadaharu")},
+    {"gundam", QStringLiteral("高达 · Gundam")},
+    {"eva", QStringLiteral("初号机 · EVA-01")},
+};
 QJsonObject colors(int index) {
     static QMap<int, QJsonObject> cache;
     if (cache.contains(index))
         return cache.value(index);
-    QFile file(":/themes/" + ids.at(index) + ".json");
+    QFile file(":/themes/" + themes.at(index).first + ".json");
     if (!file.open(QIODevice::ReadOnly))
         return QJsonObject();
     const auto theme = QJsonDocument::fromJson(file.readAll()).object();
@@ -42,12 +46,27 @@ QColor color(const QJsonObject &theme, const char *key) {
 } // namespace
 
 QStringList AppTheme::names() {
-    return {QStringLiteral("蓝白工程 · Blueprint"), QStringLiteral("暖灰低眩光 · Warm"), QStringLiteral("炭灰三色 · Tricolor")};
+    QStringList labels;
+    for (const auto &theme : themes)
+        labels.append(theme.second);
+    return labels;
+}
+
+QString AppTheme::id(int index) {
+    return themes.value(index, themes.at(defaultIndex())).first;
+}
+
+int AppTheme::indexForId(const QString &id) {
+    const QString key = id == "tricolor" ? QStringLiteral("sadaharu") : id;
+    for (int i = 0; i < themes.size(); ++i)
+        if (themes[i].first == key)
+            return i;
+    return defaultIndex();
 }
 
 int AppTheme::current() {
     const auto selected = qApp->property("pinHzTheme");
-    return selected.isValid() ? qBound(0, selected.toInt(), ids.size() - 1) : defaultIndex();
+    return selected.isValid() ? qBound(0, selected.toInt(), themes.size() - 1) : defaultIndex();
 }
 
 void AppTheme::prepareComboBox(QComboBox *combo) {
@@ -72,7 +91,7 @@ QString AppTheme::adaptHtml(const QString &html) {
         {"#00b3b3", "teal"},    {"#8a2be2", "purple"}};
     for (auto it = legacy.constBegin(); it != legacy.constEnd(); ++it)
         replacements[it.key()] = theme.value(it.value()).toString();
-    for (int i = 0; i < ids.size(); ++i) {
+    for (int i = 0; i < themes.size(); ++i) {
         const auto old = colors(i);
         for (const QString &role :
              {QString("text"), QString("accent"), QString("warning"), QString("error"),
@@ -94,15 +113,18 @@ QString AppTheme::adaptHtml(const QString &html) {
 }
 
 bool AppTheme::apply(int index) {
-    if (index < 0 || index >= ids.size())
+    if (index < 0 || index >= themes.size())
         return false;
     AppUiLayout::install();
     auto theme = colors(index);
     QFile file(":/themes/common.qss");
-    if (theme.isEmpty() || !file.open(QIODevice::ReadOnly))
+    QFile overrides(":/themes/pinhz.qss");
+    if (theme.isEmpty() || !file.open(QIODevice::ReadOnly) || !overrides.open(QIODevice::ReadOnly))
         return false;
     if (!theme.contains("focus"))
         theme.insert("focus", theme.value("accent"));
+    if (!theme.contains("checkFill"))
+        theme.insert("checkFill", theme.value("focus"));
     if (!theme.contains("badge"))
         theme.insert("badge", theme.value("selection"));
     if (!theme.contains("badgeText"))
@@ -113,7 +135,8 @@ bool AppTheme::apply(int index) {
         theme.insert("secondaryText", theme.value("text"));
     if (!theme.contains("secondaryBorder"))
         theme.insert("secondaryBorder", theme.value("border"));
-    QString stylesheet = QString::fromUtf8(file.readAll());
+    QString stylesheet = QString::fromUtf8(file.readAll()) + '\n' +
+                         QString::fromUtf8(overrides.readAll());
     for (auto it = theme.constBegin(); it != theme.constEnd(); ++it)
         stylesheet.replace("@" + it.key() + "@", it.value().toString());
 
